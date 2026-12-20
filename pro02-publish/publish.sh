@@ -11,7 +11,7 @@ if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     exit 1
 fi
 
-PASSWORD="${ARTIFACTORY_PASSWORD:?Сначала задайте ARTIFACTORY_PASSWORD}"
+PASSWORD="${ART_PASSWORD:?Задайте переменную ART_PASSWORD}"
 
 REPO="myapp-local"
 ART_URL="http://localhost:8081/artifactory"
