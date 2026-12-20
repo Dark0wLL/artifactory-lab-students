@@ -1,48 +1,52 @@
 #!/usr/bin/env bash
 
-# deploy.sh — автоматически разворачивает последнюю версию myapp
+# Автоматическое развёртывание myapp
 
 set -euo pipefail
 
-PASSWORD="${ARTIFACTORY_PASSWORD:?Сначала задайте ARTIFACTORY_PASSWORD}"
+PASSWORD="${ARTIFACTORY_PASSWORD:?Задайте ARTIFACTORY_PASSWORD}"
+
 REPO="myapp-local"
 ART_URL="http://localhost:8081/artifactory"
 
-# Получаем список версий и сортируем по номеру
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DEPLOY_DIR="$SCRIPT_DIR/deploy"
+TMP_DIR="$(mktemp -d)"
+
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+# Получаем список версий
 versions=$(curl -fsS -u "admin:$PASSWORD" \
-  "$ART_URL/api/storage/$REPO/myapp/" \
-  | grep -o '"uri" : "/[^"]*"' \
-  | sed 's#"uri" : "/##; s#"##' \
-  | sort -V)
+    "$ART_URL/api/storage/$REPO/myapp/" \
+    | grep -o '"uri" : "/[^"]*"' \
+    | sed 's#"uri" : "/##; s#"##' \
+    | sort -V)
 
 if [[ -z "$versions" ]]; then
     echo "Ошибка: версии приложения не найдены" >&2
     exit 1
 fi
 
-# Выбираем последнюю версию
 latest=$(echo "$versions" | tail -n 1)
 
 echo "Последняя версия: $latest"
 
 file="myapp-$latest.tar.gz"
 
-# Скачиваем архив
+# Скачиваем артефакт
 curl -fsS -u "admin:$PASSWORD" \
-  -o "/tmp/$file" \
-  "$ART_URL/$REPO/myapp/$latest/$file"
+    -o "$TMP_DIR/$file" \
+    "$ART_URL/$REPO/myapp/$latest/$file"
 
-# Очищаем и создаём каталог развёртывания
-rm -rf deploy
-mkdir deploy
+# Разворачиваем в папку рядом со скриптом
+rm -rf "$DEPLOY_DIR"
+mkdir -p "$DEPLOY_DIR"
 
-# Распаковываем архив
-tar -xzf "/tmp/$file" -C deploy
+tar -xzf "$TMP_DIR/$file" -C "$DEPLOY_DIR"
 
-# Проверяем результат
-if [[ ! -f deploy/VERSION ]]; then
+if [[ ! -f "$DEPLOY_DIR/VERSION" ]]; then
     echo "Ошибка: VERSION не найден" >&2
     exit 1
 fi
 
-echo "Развёрнута версия: $(cat deploy/VERSION)"
+echo "Развёрнута версия: $(cat "$DEPLOY_DIR/VERSION")"

@@ -19,7 +19,7 @@ ART_URL="http://localhost:8081/artifactory"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
-APP_SOURCE="$PROJECT_ROOT/task06-build-app/myapp"
+APP_SOURCE="$SCRIPT_DIR/myapp"
 ART_NAME="myapp-${VERSION}.tar.gz"
 ARTIFACT_PATH="$SCRIPT_DIR/$ART_NAME"
 
@@ -27,6 +27,18 @@ UPLOAD_URL="$ART_URL/$REPO/myapp/$VERSION/$ART_NAME"
 
 if [[ ! -d "$APP_SOURCE" ]]; then
     echo "Ошибка: каталог приложения myapp не найден" >&2
+    exit 1
+fi
+
+if [[ ! -f "$APP_SOURCE/VERSION" ]]; then
+    echo "Ошибка: файл VERSION не найден" >&2
+    exit 1
+fi
+
+APP_VERSION="$(tr -d '[:space:]' < "$APP_SOURCE/VERSION")"
+
+if [[ "$APP_VERSION" != "$VERSION" ]]; then
+    echo "Ошибка: подготовлена версия $APP_VERSION, запрошена $VERSION" >&2
     exit 1
 fi
 
