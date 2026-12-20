@@ -7,28 +7,29 @@ on:
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
       - name: Подготовить приложение
         run: |
-          mkdir myapp
+          mkdir -p myapp
           echo "print('hello from CI')" > myapp/main.py
           echo "${{ github.run_number }}" > myapp/VERSION
 
       - name: Упаковать артефакт
-        run: tar -czf myapp-${{ github.run_number }}.tar.gz myapp
-
-      - name: Опубликовать в Artifactory
         run: |
-          CODE=$(curl -sS -o /dev/null -w "%{http_code}" \
-            -u "${{ secrets.ART_USER }}:${{ secrets.ART_PASSWORD }}" \
-            -T myapp-${{ github.run_number }}.tar.gz \
-            "${{ secrets.ART_URL }}/myapp-local/myapp/${{ github.run_number }}/myapp-${{ github.run_number }}.tar.gz")
+          tar -czf myapp-${{ github.run_number }}.tar.gz myapp
+          tar -tzf myapp-${{ github.run_number }}.tar.gz
 
-          if [ "$CODE" != "201" ]; then
-            echo "Публикация не удалась: HTTP $CODE"
-            exit 1
-          fi
+      - name: Проверить артефакт
+        run: |
+          test -s myapp-${{ github.run_number }}.tar.gz
+          echo "Артефакт успешно собран"
 
-          echo "Опубликовано, код $CODE"
+      - name: Сохранить артефакт GitHub Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: myapp-${{ github.run_number }}
+          path: myapp-${{ github.run_number }}.tar.gz
+          retention-days: 7
