@@ -1,8 +1,9 @@
 name: publish
 
+# SECURITY: This workflow intentionally runs only when a maintainer manually
+# dispatches it from main. Do not add pull_request or pull_request_target triggers:
+# this repository is public and the runner has network access to the local Artifactory.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -10,23 +11,28 @@ permissions:
 
 jobs:
   build-and-publish:
-    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, macOS, ARM64]
     steps:
       - uses: actions/checkout@v4
 
       - name: Подготовить приложение
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p myapp
           printf "print('hello from CI')\\n" > myapp/main.py
           printf '%s\\n' "${GITHUB_RUN_NUMBER}" > myapp/VERSION
 
       - name: Упаковать артефакт
+        shell: bash
         run: |
+          set -euo pipefail
           ARCHIVE="myapp-${GITHUB_RUN_NUMBER}.tar.gz"
           tar -czf "$ARCHIVE" -C myapp .
           tar -tzf "$ARCHIVE"
           test -s "$ARCHIVE"
-          sha256sum "$ARCHIVE"
+          shasum -a 256 "$ARCHIVE"
 
       - name: Сохранить артефакт GitHub Actions
         uses: actions/upload-artifact@v4
@@ -36,6 +42,7 @@ jobs:
           retention-days: 7
 
       - name: Опубликовать в Artifactory и проверить SHA-256
+        shell: bash
         env:
           ART_URL: ${{ secrets.ART_URL }}
           ART_USER: ${{ secrets.ART_USER }}
@@ -45,14 +52,8 @@ jobs:
           set -euo pipefail
 
           if [[ -z "$ART_URL" || -z "$ART_USER" || -z "$ART_PASSWORD" ]]; then
-            echo "::warning::Artifactory secrets are not configured. Archive was built and saved as a GitHub Artifact; publishing was skipped."
-            exit 0
-          fi
-
-          # A GitHub-hosted runner has its own localhost, not the developer's computer.
-          if [[ "$ART_URL" == *"://localhost"* || "$ART_URL" == *"://127.0.0.1"* || "$ART_URL" == *"://[::1]"* ]]; then
-            echo "::warning::ART_URL points to localhost. A GitHub-hosted runner cannot reach Artifactory on the developer's computer. Publishing was skipped; use a reachable server URL or a self-hosted runner."
-            exit 0
+            echo "::error::Set ART_URL, ART_USER and ART_PASSWORD in repository Actions secrets."
+            exit 1
           fi
 
           ART_URL="${ART_URL%/}"
@@ -76,8 +77,8 @@ jobs:
             --output "$RUNNER_TEMP/downloaded-$ARCHIVE" \
             "$TARGET_URL"
 
-          LOCAL_SHA=$(sha256sum "$ARCHIVE" | awk '{print $1}')
-          REMOTE_SHA=$(sha256sum "$RUNNER_TEMP/downloaded-$ARCHIVE" | awk '{print $1}')
+          LOCAL_SHA=$(shasum -a 256 "$ARCHIVE" | awk '{print $1}')
+          REMOTE_SHA=$(shasum -a 256 "$RUNNER_TEMP/downloaded-$ARCHIVE" | awk '{print $1}')
 
           echo "Artifactory upload HTTP: $CODE"
           echo "Local SHA-256:  $LOCAL_SHA"
