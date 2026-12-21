@@ -5,26 +5,38 @@ JFrog Artifactory — задания pro01–pro10
 https://github.com/Dark0wLL/artifactory-lab-students
 
 Это публичный fork исходного учебного репозитория.
-Решения размещены в папках pro01-cleanup — pro10-ci.
+Решения и отчёты находятся в папках pro01-cleanup — pro10-ci.
+В каждой папке доступны README.md и RESULTS.md, а также скрипты/файлы задания.
 
-Краткий перечень:
-pro01 — Retention: удаление старых версий.
+Состав заданий:
+pro01 — Retention: очистка старых версий.
 pro02 — публикация архива приложения и проверка SHA-256.
-pro03 — загрузка и развёртывание последней версии.
-pro04 — настройка минимальных прав пользователя.
-pro05 — хранение паролей в переменных окружения и ~/.netrc.
+pro03 — автоматическое развёртывание последней версии.
+pro04 — настройка минимальных прав доступа.
+pro05 — защита секретов: переменные окружения и ~/.netrc.
 pro06 — Maven Remote Repository и кэширование.
 pro07 — Virtual Repository и порядок поиска зависимостей.
 pro08 — promotion артефакта из DEV в PROD без пересборки.
-pro09 — мини CI/CD pipeline: публикация, deploy и проверка версии.
-pro10 — GitHub Actions: сборка архива и сохранение GitHub Artifact; предусмотрена публикация в Artifactory при доступном runner-у URL.
+pro09 — CI/CD pipeline: публикация, deploy и проверка версии.
+pro10 — GitHub Actions: сборка, публикация в Artifactory и проверка SHA-256.
 
-Проверка GitHub Actions:
+Подтверждение выполнения pro10:
+Успешный запуск GitHub Actions №21:
+https://github.com/Dark0wLL/artifactory-lab-students/actions/runs/50881821854
+
+Runner: self-hosted, macOS ARM64 (MacBook-Air-Matvej-2).
+GitHub Artifact: myapp-21 (360 bytes), ID 17472816564.
+Artifactory repository: myapp-local.
+Опубликованный артефакт: myapp/21/myapp-21.tar.gz.
+Ответ Artifactory при загрузке: HTTP 201.
+Локальный SHA-256:
+0ea27594802a04875d229efcb74a42ed8fb779143403c02d10c7427614d44f77
+SHA-256 после скачивания из Artifactory:
+0ea27594802a04875d229efcb74a42ed8fb779143403c02d10c7427614d44f77
+
+Результат: публикация прошла успешно, SHA-256 совпадает.
+
+Страница всех запусков:
 https://github.com/Dark0wLL/artifactory-lab-students/actions
 
-Проверенный запуск:
-https://github.com/Dark0wLL/artifactory-lab-students/actions/runs/50874576248
-
-В запуске №14 workflow завершился успешно, архив myapp-14 был собран и сохранён как GitHub Actions Artifact (352 bytes). Шаг публикации в Artifactory был пропущен с предупреждением: ART_URL указывает на localhost, который недоступен с GitHub-hosted runner.
-
-Для реальной публикации из GitHub Actions необходимо указать в repository secrets ART_URL с сетевым адресом Artifactory, доступным runner-у, а также ART_USER и ART_PASSWORD. В качестве альтернативы можно использовать self-hosted runner в сети Artifactory.
+Отчёт предназначен для проверки преподавателем.
