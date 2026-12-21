@@ -49,11 +49,6 @@ jobs:
             exit 0
           fi
 
-          if [[ -z "$ART_URL" || -z "$ART_USER" || -z "$ART_PASSWORD" ]]; then
-            echo "::warning::Artifactory secrets are not configured. Archive was built and saved as a GitHub Artifact; publishing was skipped."
-            exit 0
-          fi
-
           # A GitHub-hosted runner has its own localhost, not the developer's computer.
           if [[ "$ART_URL" == *"://localhost"* || "$ART_URL" == *"://127.0.0.1"* || "$ART_URL" == *"://[::1]"* ]]; then
             echo "::warning::ART_URL points to localhost. A GitHub-hosted runner cannot reach Artifactory on the developer's computer. Publishing was skipped; use a reachable server URL or a self-hosted runner."
