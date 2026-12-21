@@ -1,43 +1,53 @@
-# PRO10 — GitHub Actions
+# PRO10 — GitHub Actions + JFrog Artifactory
 
 ## Workflow
 
 Файл: `.github/workflows/publish.yml`
 
-Триггеры:
-- push в ветку `main`;
-- ручной запуск через `workflow_dispatch`.
+Запуск: вручную через `workflow_dispatch` из ветки `main`.
 
-## Что проверяет workflow
+Runner: self-hosted, macOS ARM64.
 
-- сборку каталога приложения в архив `myapp-N.tar.gz`;
-- проверку содержимого архива и его размера;
-- сохранение архива через `actions/upload-artifact@v4`;
-- условную публикацию того же архива в Artifactory при доступном сервере;
-- обратное скачивание и сравнение SHA-256.
+## Что выполняет workflow
 
-## Проверка GitHub Actions до изменения
+1. Получает исходный код репозитория.
+2. Создаёт приложение и файл VERSION.
+3. Упаковывает приложение в `myapp-N.tar.gz`.
+4. Сохраняет копию архива как GitHub Actions Artifact.
+5. Публикует архив в локальный Artifactory в репозиторий `myapp-local`.
+6. Скачивает опубликованный архив обратно.
+7. Сравнивает локальный и удалённый SHA-256.
 
-Запуск: [50686904224](https://github.com/Dark0wLL/artifactory-lab-students/actions/runs/50686904224)
+## Успешная проверка
 
-- Run number: 5
-- Conclusion: success
-- Шаги build, package, validate и upload artifact завершились успешно.
-- GitHub Artifact: `myapp-5`, 354 bytes.
+Запуск GitHub Actions №21:
+https://github.com/Dark0wLL/artifactory-lab-students/actions/runs/50881821854
 
-В более позднем тесте публикация в Artifactory завершилась ошибкой соединения: secret `ART_URL` указывал на `localhost`. GitHub-hosted runner является отдельной виртуальной машиной и не может обратиться к localhost компьютера разработчика.
+Runner: `MacBook-Air-Matvej-2` (macOS ARM64).
+GitHub Artifact: `myapp-21`, размер 360 bytes.
+Artifactory repository: `myapp-local`.
 
-## Обработка локального адреса
+Путь в Artifactory:
+`myapp/21/myapp-21.tar.gz`
 
-Workflow теперь определяет `localhost`, `127.0.0.1` и `::1` и пропускает внешний upload с предупреждением. Это позволяет проверять сборку и сохранять GitHub Artifact без ложного заявления об успешной публикации в недоступное хранилище.
+Результат загрузки в Artifactory: HTTP 201.
 
-Для реальной публикации установите в repository secrets:
-- `ART_URL` — URL Artifactory, доступный из GitHub-hosted runner;
-- `ART_USER` — пользователь с Deploy/Cache в `myapp-local`;
-- `ART_PASSWORD` — пароль пользователя.
+Локальный SHA-256:
 
-Альтернатива — self-hosted runner в той же сети, где доступен Artifactory.
+`0ea27594802a04875d229efcb74a42ed8fb779143403c02d10c7427614d44f77`
 
-## Результат
+SHA-256 скачанного из Artifactory файла:
 
-Сборка и публикация GitHub Artifact проверены ранее успешным запуском. Реальную отправку файла в Artifactory необходимо подтвердить новым запуском с сетево-доступным адресом сервера; локальный URL не является доступным для GitHub-hosted runner.
+`0ea27594802a04875d229efcb74a42ed8fb779143403c02d10c7427614d44f77`
+
+Хэши совпали.
+
+## Безопасность
+
+Workflow запускается вручную из ветки `main`. Он не запускается на события pull request, поскольку self-hosted runner имеет доступ к локальному Artifactory.
+
+## Итог
+
+Сборка, упаковка, сохранение GitHub Artifact, публикация в Artifactory, обратное скачивание и проверка SHA-256 завершились успешно.
+
+**PASSED**
