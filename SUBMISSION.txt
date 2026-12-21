@@ -1,27 +1,30 @@
-ДОМАШНЕЕ ЗАДАНИЕ №2
-JFrog Artifactory — pro01–pro10
+ДОМАШНЕЕ ЗАДАНИЕ № 2
+JFrog Artifactory — задания pro01–pro10
 
-Репозиторий:
+Публичный репозиторий для проверки:
 https://github.com/Dark0wLL/artifactory-lab-students
 
-Выполненные задания:
+В репозитории размещены решения pro01–pro10:
+- pro01 — Retention: удаление старых версий;
+- pro02 — публикация архива и проверка SHA-256;
+- pro03 — скачивание и развёртывание последней версии;
+- pro04 — настройка минимальных прав пользователя;
+- pro05 — использование переменных окружения и ~/.netrc для секретов;
+- pro06 — Maven Remote Repository и проверка кэширования;
+- pro07 — Virtual Repository и порядок поиска зависимостей;
+- pro08 — promotion DEV → PROD без повторной сборки;
+- pro09 — мини CI/CD pipeline: публикация, deploy и проверка версии;
+- pro10 — GitHub Actions: сборка, хранение GitHub Artifact и публикация в Artifactory при настроенных Secrets.
 
-pro01 — Очистка старых версий (Retention Cleanup).
-pro02 — Публикация приложения и проверка SHA-256.
-pro03 — Автоматическое развёртывание последней версии.
-pro04 — Настройка прав доступа и проверка ограничений.
-pro05 — Защита секретов: переменные окружения и .netrc.
-pro06 — Maven Remote Repository и проверка кэширования.
-pro07 — Maven Virtual Repository и проверка загрузки.
-pro08 — Перенос артефакта из DEV в PROD с проверкой SHA-256.
-pro09 — CI/CD Pipeline: публикация и развёртывание.
-pro10 — GitHub Actions: автоматическая сборка и сохранение артефакта.
+Отчёты и результаты:
+- pro04-permissions/RESULTS.md
+- pro05-secrets/RESULTS.md
+- pro06-remote/RESULTS.md
+- pro07-virtual/RESULTS.md
+- pro08-promotion/RESULTS.md
+- pro10-ci/RESULTS.md
 
-Результаты и доказательства выполнения находятся
-в файлах RESULTS.md соответствующих папок.
+Проверка GitHub Actions:
+https://github.com/Dark0wLL/artifactory-lab-students/actions
 
-Примечание:
-В pro10 реализованы автоматическая сборка архива
-и сохранение GitHub Actions Artifact. Публикация
-из GitHub Actions непосредственно в Artifactory
-в текущей версии не реализована.
+Важно: для выполнения публикации pro10 в Artifactory необходимо добавить в Settings → Secrets and variables → Actions три секрета: ART_URL, ART_USER и ART_PASSWORD. Без них workflow собирает архив и сохраняет его как GitHub Artifact, но пропускает внешнюю публикацию.
