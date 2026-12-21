@@ -3,29 +3,30 @@ name: publish
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
       - name: Подготовить приложение
         run: |
           mkdir -p myapp
-          echo "print('hello from CI')" > myapp/main.py
-          echo "${{ github.run_number }}" > myapp/VERSION
+          printf "print('hello from CI')\\n" > myapp/main.py
+          printf '%s\\n' "${GITHUB_RUN_NUMBER}" > myapp/VERSION
 
       - name: Упаковать артефакт
         run: |
-          tar -czf myapp-${{ github.run_number }}.tar.gz myapp
-          tar -tzf myapp-${{ github.run_number }}.tar.gz
-
-      - name: Проверить артефакт
-        run: |
-          test -s myapp-${{ github.run_number }}.tar.gz
-          echo "Артефакт успешно собран"
+          ARCHIVE="myapp-${GITHUB_RUN_NUMBER}.tar.gz"
+          tar -czf "$ARCHIVE" -C myapp .
+          tar -tzf "$ARCHIVE"
+          test -s "$ARCHIVE"
+          sha256sum "$ARCHIVE"
 
       - name: Сохранить артефакт GitHub Actions
         uses: actions/upload-artifact@v4
@@ -33,3 +34,52 @@ jobs:
           name: myapp-${{ github.run_number }}
           path: myapp-${{ github.run_number }}.tar.gz
           retention-days: 7
+
+      - name: Опубликовать в Artifactory и проверить SHA-256
+        env:
+          ART_URL: ${{ secrets.ART_URL }}
+          ART_USER: ${{ secrets.ART_USER }}
+          ART_PASSWORD: ${{ secrets.ART_PASSWORD }}
+          VERSION: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$ART_URL" || -z "$ART_USER" || -z "$ART_PASSWORD" ]]; then
+            echo "::warning::Artifactory secrets are not configured. Archive was built and saved as a GitHub Artifact; publishing was skipped."
+            exit 0
+          fi
+
+          ART_URL="${ART_URL%/}"
+          ARCHIVE="myapp-${VERSION}.tar.gz"
+          TARGET_URL="$ART_URL/myapp-local/myapp/$VERSION/$ARCHIVE"
+
+          CODE=$(curl --silent --show-error --output "$RUNNER_TEMP/artifactory-response.txt" \
+            --write-out "%{http_code}" \
+            --user "$ART_USER:$ART_PASSWORD" \
+            --upload-file "$ARCHIVE" \
+            "$TARGET_URL")
+
+          if [[ "$CODE" != "201" && "$CODE" != "200" ]]; then
+            echo "Artifactory upload failed: HTTP $CODE" >&2
+            cat "$RUNNER_TEMP/artifactory-response.txt" >&2
+            exit 1
+          fi
+
+          curl --fail --silent --show-error \
+            --user "$ART_USER:$ART_PASSWORD" \
+            --output "$RUNNER_TEMP/downloaded-$ARCHIVE" \
+            "$TARGET_URL"
+
+          LOCAL_SHA=$(sha256sum "$ARCHIVE" | awk '{print $1}')
+          REMOTE_SHA=$(sha256sum "$RUNNER_TEMP/downloaded-$ARCHIVE" | awk '{print $1}')
+
+          echo "Artifactory upload HTTP: $CODE"
+          echo "Local SHA-256:  $LOCAL_SHA"
+          echo "Remote SHA-256: $REMOTE_SHA"
+
+          if [[ "$LOCAL_SHA" != "$REMOTE_SHA" ]]; then
+            echo "SHA-256 mismatch after Artifactory upload" >&2
+            exit 1
+          fi
+
+          echo "Published and verified: $TARGET_URL"
