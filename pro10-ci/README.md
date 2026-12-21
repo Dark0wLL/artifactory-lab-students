@@ -72,8 +72,8 @@ https://random-words.trycloudflare.com/artifactory
 ```bash
 printf 'Пароль ci-publisher: '
 read -s ART_PASSWORD
-printf '\\n'
-curl -i -u "ci-publisher:$ART_PASSWORD" \\
+printf '\n'
+curl -i -u "ci-publisher:$ART_PASSWORD" \
   "https://random-words.trycloudflare.com/artifactory/api/system/ping"
 unset ART_PASSWORD
 ```
