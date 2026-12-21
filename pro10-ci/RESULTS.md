@@ -13,27 +13,31 @@
 - сборку каталога приложения в архив `myapp-N.tar.gz`;
 - проверку содержимого архива и его размера;
 - сохранение архива через `actions/upload-artifact@v4`;
-- условную публикацию того же архива в Artifactory при наличии Secrets;
+- условную публикацию того же архива в Artifactory при доступном сервере;
 - обратное скачивание и сравнение SHA-256.
 
-## Проверка GitHub Actions
+## Проверка GitHub Actions до изменения
 
-Последний проверенный запуск до обновления workflow:
-- Run: [50686904224](https://github.com/Dark0wLL/artifactory-lab-students/actions/runs/50686904224)
+Запуск: [50686904224](https://github.com/Dark0wLL/artifactory-lab-students/actions/runs/50686904224)
+
 - Run number: 5
 - Conclusion: success
-- Steps: build, package, validate and upload artifact — success
-- GitHub Artifact: `myapp-5`, 354 bytes
+- Шаги build, package, validate и upload artifact завершились успешно.
+- GitHub Artifact: `myapp-5`, 354 bytes.
 
-В этом запуске Artifactory upload step ещё отсутствовал. Поэтому успешный статус подтверждает сборку и сохранение GitHub Artifact, но не публикацию в Artifactory.
+В более позднем тесте публикация в Artifactory завершилась ошибкой соединения: secret `ART_URL` указывал на `localhost`. GitHub-hosted runner является отдельной виртуальной машиной и не может обратиться к localhost компьютера разработчика.
 
-## Публикация в Artifactory
+## Обработка локального адреса
 
-Workflow поддерживает публикацию при наличии трёх repository secrets:
-`ART_URL`, `ART_USER`, `ART_PASSWORD`.
+Workflow теперь определяет `localhost`, `127.0.0.1` и `::1` и пропускает внешний upload с предупреждением. Это позволяет проверять сборку и сохранять GitHub Artifact без ложного заявления об успешной публикации в недоступное хранилище.
 
-Если секреты не заданы, публикация пропускается с предупреждением, а сборка и сохранение GitHub Artifact продолжаются. Фактический результат публикации следует подтвердить новым запуском после настройки Secrets.
+Для реальной публикации установите в repository secrets:
+- `ART_URL` — URL Artifactory, доступный из GitHub-hosted runner;
+- `ART_USER` — пользователь с Deploy/Cache в `myapp-local`;
+- `ART_PASSWORD` — пароль пользователя.
 
-## Отличие CI от локального запуска
+Альтернатива — self-hosted runner в той же сети, где доступен Artifactory.
 
-Локальный запуск зависит от конфигурации компьютера разработчика. CI запускает сборку автоматически в отдельной, воспроизводимой среде после push. Это упрощает проверку результата и уменьшает риск ситуации «у меня работает».
+## Результат
+
+Сборка и публикация GitHub Artifact проверены ранее успешным запуском. Реальную отправку файла в Artifactory необходимо подтвердить новым запуском с сетево-доступным адресом сервера; локальный URL не является доступным для GitHub-hosted runner.
