@@ -34,7 +34,10 @@ jobs:
           test -s "$ARCHIVE"
           shasum -a 256 "$ARCHIVE"
 
-      - name: Сохранить артефакт GitHub Actions
+      - name: Сохранить артефакт GitHub Actions (необязательно)
+        # Не блокируем основную публикацию в Artifactory, если сетевой прокси
+        # перехватывает TLS для results-receiver.actions.githubusercontent.com.
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: myapp-${{ github.run_number }}
